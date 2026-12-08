@@ -736,6 +736,9 @@ def mutation_check():
 
 
 def _self_test():
+    from contextlib import redirect_stdout
+    from io import StringIO
+
     cases = (
         ("공백 대본", parse_ments, (" \n\t",), []),
         ("헤더 없는 대본", parse_ments, (" 첫 줄\n\n 둘째 줄 ",),
@@ -746,6 +749,15 @@ def _self_test():
          ["3.5점입니다.", "맞나요?"]),
     )
     failures = []
+    help_output = StringIO()
+    try:
+        with redirect_stdout(help_output):
+            main(["--help"])
+    except SystemExit as exc:
+        if exc.code != 0 or f"규칙 {len(RULES)}개" not in help_output.getvalue():
+            failures.append("도움말에 현재 규칙 수가 없음")
+    else:
+        failures.append("도움말이 종료되지 않음")
     for label, function, args, expected in cases:
         try:
             actual = function(*args)
@@ -762,12 +774,12 @@ def _self_test():
         for failure in failures:
             print(f"자가검사 실패: {failure}")
         return 1
-    print(f"자가검사 통과 {len(cases) + 2 * len(RULES) + 1}건")
+    print(f"자가검사 통과 {len(cases) + 2 * len(RULES) + 2}건")
     return 0
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="내레이션 대본 AI 티 검사기")
+    ap = argparse.ArgumentParser(description=f"내레이션 대본 AI 티 검사기 (규칙 {len(RULES)}개)")
     ap.add_argument("path", nargs="?")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--합성용", dest="synth", action="store_true", help="합성용 사본 모드(약어·가운뎃점·따옴표도 실패)")
