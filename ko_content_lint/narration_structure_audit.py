@@ -80,14 +80,16 @@ def tension_mark(s: str) -> int:
 
 
 HAS_HEADER = re.compile(r"^\[멘트\s*\d+", re.M)
+NUMBERED_NOTE = re.compile(r"^\s*[0-9]+[.)][ \t]+")
 
 
 def prepare(text: str):
     """(멘트번호, 문장) 목록 — CTA 문장 제외. 창 목록(고정 W).
     [멘트 N] 헤더가 없으면 parse_ments 가 «파일 전체를 멘트 1»로 보므로 메모·표·원음 줄(# | > [ 로 시작)이 섞인다.
-    그 줄들을 먼저 걷어 낸다(헤더 있는 대본은 parse_ments 가 이미 멘트 본문만 뽑는다)."""
+    그 줄들과 번호 목록을 먼저 걷어 낸다(헤더 있는 대본은 parse_ments 가 이미 멘트 본문만 뽑는다)."""
     if not HAS_HEADER.search(text):
-        text = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith(("#", "|", ">", "[")))
+        text = "\n".join(line for line in text.splitlines()
+                         if not line.lstrip().startswith(("#", "|", ">", "[")) and not NUMBERED_NOTE.match(line))
     ments = parse_ments(text)
     sents = [(m["no"], s) for m in ments for s in split_sentences(m["text"]) if not CTA.search(s)]
     wins = [sents[i:i + W] for i in range(0, len(sents) - W + 1, W)]
@@ -275,6 +277,10 @@ def selftest(verbose=True) -> list[str]:
         if verbose:
             print(f"  {'OK ' if okb and oks else 'XX '}{sid} 무는 예 → {'걸림' if okb else '안 걸림'} / 안 무는 예 → {'통과' if oks else '걸림'}")
     # 측정불가: 너무 짧은 대본은 판정하지 않는다
+    decimal = "1.5% 올랐어요."
+    notes = f"1. 준비물\n  2) 참고 자료\n{decimal}"
+    if prepare(notes)[0] != [(1, decimal)] or measure(notes)["문장수"] != 1:
+        fails.append("번호 목록 제외 또는 소수점 문장 보존 실패")
     short = audit_text(_doc(12))
     if short["요약"]["측정불가"] != 4:
         fails.append("짧은 대본이 측정불가가 아님")
