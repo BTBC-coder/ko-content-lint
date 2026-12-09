@@ -1,5 +1,7 @@
 # ko-content-lint
 
+[![tests](https://github.com/BTBC-coder/ko-content-lint/actions/workflows/test.yml/badge.svg)](https://github.com/BTBC-coder/ko-content-lint/actions/workflows/test.yml)
+
 한국어 유튜브·TTS 대본을 **녹음 전에** 기계로 검사하는 도구 모음입니다.
 표준 라이브러리만 쓰고, 모델·API 키·요금이 필요 없습니다.
 
